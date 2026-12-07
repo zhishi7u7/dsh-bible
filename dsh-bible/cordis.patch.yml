@@ -1,0 +1,4 @@
+# 客户端与宿主同属一个包：宿主行负责 bible_* 工具与 /api/dsh-bible 桥接，客户端行负责侧栏面板。
+- insert:
+    - id: dsh-bible
+      name: dsh-bible

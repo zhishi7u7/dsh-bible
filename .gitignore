@@ -1,0 +1,7 @@
+# 语料构建缓存（上游下载的 zip 与解包结果，可用 node build/build-corpus.mjs 重新生成）
+bible-corpus/
+
+# 依赖与系统文件
+node_modules/
+.DS_Store
+*.log

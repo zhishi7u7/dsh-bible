@@ -1,0 +1,34 @@
+import fs from "node:fs";
+const PORT = 9333, TARGET = process.argv[2];
+async function gj(p, o) { const r = await fetch("http://127.0.0.1:" + PORT + p, o); return r.json(); }
+const t = await gj("/json/list");
+const page = t.find((x) => x.type === "page");
+const ws = new WebSocket(page.webSocketDebuggerUrl);
+let id = 1; const pend = new Map();
+ws.addEventListener("message", (e) => { const m = JSON.parse(e.data); if (m.id && pend.has(m.id)) { const p = pend.get(m.id); pend.delete(m.id); m.error ? p.reject(new Error(JSON.stringify(m.error))) : p.resolve(m.result); } });
+await new Promise((r) => ws.addEventListener("open", r));
+const send = (method, params) => { const i = id++; return new Promise((res, rej) => { pend.set(i, { resolve: res, reject: rej }); ws.send(JSON.stringify({ id: i, method, params: params || {} })); }); };
+const ev = async (x) => { const r = await send("Runtime.evaluate", { expression: x, returnByValue: true, awaitPromise: true }); return r.result ? r.result.value : undefined; };
+await send("Page.enable"); await send("Runtime.enable");
+await send("Page.setDeviceMetricsOverride", { width: 1400, height: 900, deviceScaleFactor: 2, mobile: false });
+await send("Page.navigate", { url: TARGET });
+await new Promise((r) => setTimeout(r, 9000));
+await ev("(() => { const b=[...document.querySelectorAll(\"button\")].find((x)=>x.textContent.trim()===\"\\u7ee7\\u7eed\"); if(b) b.click(); })()");
+await new Promise((r) => setTimeout(r, 1000));
+await ev("(() => { const n=[...document.querySelectorAll(\"*\")].filter((el)=>el.children.length===0 && el.textContent && el.textContent.trim()===\"\\u5723\\u7ecf\"); if(n.length) (n[0].closest(\"button,[role=button],li,a\")||n[0]).click(); })()");
+await new Promise((r) => setTimeout(r, 3000));
+// 主题检索：恐慌
+await ev("(() => { const b=[...document.querySelectorAll(\"button\")].find((x)=>x.textContent.trim()===\"\\u6309\\u5f15\\u7528\"); if(b) b.click(); })()");
+await new Promise((r) => setTimeout(r, 600));
+await ev("(() => { const i=document.querySelector(\"input[placeholder*=\\\"\\u4e3b\\u9898\\\"]\"); if(!i) return; const s=Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,\"value\").set; s.call(i,\"\\u60e7\\u6015 \\u7126\\u8651\"); i.dispatchEvent(new Event(\"input\",{bubbles:true})); })()");
+await new Promise((r) => setTimeout(r, 400));
+await ev("(() => { const b=[...document.querySelectorAll(\"button\")].find((x)=>x.textContent.trim()===\"\\u67e5\\u8be2\"); if(b) b.click(); })()");
+await new Promise((r) => setTimeout(r, 2500));
+const txt = await ev("document.body.innerText");
+const s = String(txt);
+console.log("theme chip:", s.indexOf("\\u547d\\u4e2d\\u4e3b\\u9898") >= 0 ? s.slice(s.indexOf("\\u547d\\u4e2d\\u4e3b\\u9898"), s.indexOf("\\u547d\\u4e2d\\u4e3b\\u9898") + 40) : "MISS");
+console.log("first hit:", s.indexOf("\\u7ea6\\u7ff0\\u4e00\\u4e664:18") >= 0 ? "ok \u7ea6\u58f94:18" : "MISS");
+const shot = await send("Page.captureScreenshot", { format: "png" });
+fs.writeFileSync("/tmp/bible-final.png", Buffer.from(shot.data, "base64"));
+console.log("shot ok");
+ws.close(); process.exit(0);

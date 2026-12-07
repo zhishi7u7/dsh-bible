@@ -1,0 +1,178 @@
+{
+  "note": "第三方推荐资源。只做链接与说明，不复制正文。内容版权归原作者，见 license。",
+  "source": {
+    "site": "Basics of the Bible",
+    "url": "https://basicsofthebible.org/",
+    "author": "Shawn Handran（韩准祥）",
+    "license": "CC BY-NC-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+    "note": "免费、无广告。可非商业分享与改编，须署名并以相同方式共享。"
+  },
+  "groups": [
+    {
+      "id": "start",
+      "label": "入门导读",
+      "hint": "49 天非循序读经计划。先读马可福音和约翰一书，再从创世记回头补，比从头硬啃更容易看出全貌。",
+      "items": [
+        {
+          "title": "开始：在开始 49 天之前",
+          "url": "https://basicsofthebible.org/studyguide/开始/",
+          "lang": "zh-Hans",
+          "kind": "web",
+          "desc": "为什么要「非循序」读经、每天该花多久、选哪本圣经。建议用和合本或现代中文译本，避开意译版。",
+          "tags": ["入门", "方法"],
+          "books": []
+        },
+        {
+          "title": "第一部分：基础篇（两周）",
+          "url": "https://basicsofthebible.org/studyguide/基础篇/",
+          "lang": "zh-Hans",
+          "kind": "web",
+          "desc": "两周读马可福音、约翰一书、创世记的指定段落，先建立「耶稣是谁、神从何做起」的骨架。",
+          "tags": ["入门", "计划"],
+          "books": ["Mark", "1John", "Gen"]
+        },
+        {
+          "title": "第二部分：深度阅读（五周）",
+          "url": "https://basicsofthebible.org/studyguide/深度阅读/",
+          "lang": "zh-Hans",
+          "kind": "web",
+          "desc": "五周依次读路加福音、使徒行传、以弗所书、创世记、约翰福音，每卷配总览摘要。",
+          "tags": ["计划"],
+          "books": ["Luke", "Acts", "Eph", "Gen", "John"]
+        },
+        {
+          "title": "第三部分：下一步骤",
+          "url": "https://basicsofthebible.org/studyguide/下一步骤/",
+          "lang": "zh-Hans",
+          "kind": "web",
+          "desc": "把圣经其余部分按类型分组，给出继续读的建议顺序，并说明各卷在整体里的位置。",
+          "tags": ["计划", "全貌"],
+          "books": []
+        },
+        {
+          "title": "关于这本导读",
+          "url": "https://basicsofthebible.org/studyguide/关于这本导读/",
+          "lang": "zh-Hans",
+          "kind": "web",
+          "desc": "导读的来历与授权说明，2008 年初版，2012 年起以知识共享授权发布。",
+          "tags": ["关于"],
+          "books": []
+        }
+      ]
+    },
+    {
+      "id": "charts",
+      "label": "视觉图表",
+      "hint": "把结构画出来。读先知书、启示录这类看不出脉络的书卷时，先看结构图再读正文，效率差很多。",
+      "items": [
+        {
+          "title": "圣经架构与时间表（简体）",
+          "url": "https://basicsofthebible.org/projects/bstsimplified/",
+          "lang": "zh-Hans",
+          "kind": "web",
+          "desc": "一张图讲清 66 卷的分类与时间轴：律法、历史、诗歌、先知、福音、书信、启示各自的位置。",
+          "tags": ["全貌", "结构"],
+          "books": []
+        },
+        {
+          "title": "互动时间轴：圣经事件与世界历史对照",
+          "url": "https://basicsofthebible.org/projects/interactivetimeline/",
+          "lang": "en",
+          "kind": "web",
+          "desc": "把圣经事件放进同时期的世界历史里，看清以色列与亚述、巴比伦、波斯、希腊、罗马的关系。英文。",
+          "tags": ["历史", "时间轴"],
+          "books": []
+        },
+        {
+          "title": "启示录结构图",
+          "url": "https://basicsofthebible.org/projects/structureofrevelation/",
+          "lang": "en",
+          "kind": "web",
+          "desc": "把异象、插叙与交叉引用分层画出。启示录读不下去多半是结构没理清，这张图专门解决这个。英文。",
+          "tags": ["启示录", "结构"],
+          "books": ["Rev"]
+        },
+        {
+          "title": "启示录七教会：地图与对照表",
+          "url": "https://basicsofthebible.org/projects/7churchesofrevelation/",
+          "lang": "en",
+          "kind": "web",
+          "desc": "以弗所、士每拿、别迦摩等七教会的地理位置与七封信的逐项对照。英文。",
+          "tags": ["启示录"],
+          "books": ["Rev"]
+        },
+        {
+          "title": "诗篇 119 篇：希伯来字母序结构",
+          "url": "https://basicsofthebible.org/projects/psalm119/",
+          "lang": "en",
+          "kind": "web",
+          "desc": "22 段 × 8 节对应希伯来 22 个字母，配色标出「律法/话语/训词」等反复出现的词。英文。",
+          "tags": ["诗篇", "结构"],
+          "books": ["Ps"]
+        },
+        {
+          "title": "约伯记（彩色标注）",
+          "url": "https://basicsofthebible.org/projects/thebookofjobincolor/",
+          "lang": "en",
+          "kind": "web",
+          "desc": "用颜色区分约伯、三个朋友、以利户、神各自的发言。读约伯记最怕分不清谁在说话，这张图直接解决。英文。",
+          "tags": ["约伯记", "结构"],
+          "books": ["Job"]
+        },
+        {
+          "title": "列王纪（彩色标注）",
+          "url": "https://basicsofthebible.org/projects/thebookofkingsincolor/",
+          "lang": "en",
+          "kind": "web",
+          "desc": "南北国诸王按年代并列，标出各自评价与先知活动时期。列王纪年代混乱，这张图给出参照。英文。",
+          "tags": ["历史", "结构"],
+          "books": ["1Kgs", "2Kgs"]
+        },
+        {
+          "title": "圣经军事事件互动地图",
+          "url": "https://basicsofthebible.org/projects/biblicalmilitaryevents/",
+          "lang": "en",
+          "kind": "web",
+          "desc": "把战争与战役标在地图上，可按事件查看地点与经文出处。读约书亚记、士师记、撒母耳记时有用。英文。",
+          "tags": ["历史", "地图"],
+          "books": ["Josh", "Judg", "1Sam", "2Sam", "1Chr", "2Chr"]
+        }
+      ]
+    },
+    {
+      "id": "print",
+      "label": "打印下载",
+      "hint": "需要纸质版或课堂发放时用这些 PDF。",
+      "items": [
+        {
+          "title": "49 天阅读计划表（PDF）",
+          "url": "https://basicsofthebible.org/assets/pdfs/49DayStudyGuide.pdf",
+          "lang": "en",
+          "kind": "pdf",
+          "desc": "把 49 天每天读哪几章排成表格，可以打印出来逐日勾选。英文。",
+          "tags": ["计划", "打印"],
+          "books": []
+        },
+        {
+          "title": "圣经要义学习指南（简体 PDF）",
+          "url": "https://basicsofthebible.org/assets/pdfs/basicsofthebible_simplified.pdf",
+          "lang": "zh-Hans",
+          "kind": "pdf",
+          "desc": "整本简体中文导读的完整 PDF 版。",
+          "tags": ["入门", "打印"],
+          "books": []
+        },
+        {
+          "title": "圣经架构与时间表（简体 PDF）",
+          "url": "https://basicsofthebible.org/assets/pdfs/圣经架构与时间表(简化字).pdf",
+          "lang": "zh-Hans",
+          "kind": "pdf",
+          "desc": "结构与时间轴图的可打印版本，适合贴在书桌前或发给初读者。",
+          "tags": ["全貌", "打印"],
+          "books": []
+        }
+      ]
+    }
+  ]
+}

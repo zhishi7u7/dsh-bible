@@ -1,0 +1,44 @@
+{
+  "name": "dsh-bible",
+  "version": "0.1.0",
+  "description": "圣经助手 for DeepSeek Harness：和合本经文查询面板、每日读经卡片、主题检索索引，以及供模型使用的 bible_* 工具。",
+  "type": "module",
+  "main": "./lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./corpus": "./lib/corpus.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib",
+    "data",
+    "skills",
+    "cordis.patch.yml",
+    "README.md"
+  ],
+  "scripts": {
+    "build:crossref": "node ../build/fetch-crossref.mjs",
+    "build:persons": "node ../build/build-persons.mjs"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": []
+    }
+  },
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "bible",
+    "cuv"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  }
+}
