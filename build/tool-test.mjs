@@ -225,9 +225,10 @@ check("bridge person payload", JSON.parse(resP.body).result.count === 184, JSON.
 
 // --- echo tool ---
 const echoTool = tool("bible_echo");
-const ec1 = await echoTool.execute({ reference: "约3:16", limit: 5 });
+// 串珠补全后热门经节的竞争者变多，5:24 落到第 6 位；用工具默认的 8 条来看。
+const ec1 = await echoTool.execute({ reference: "约3:16", limit: 8 });
 check("echo ok", ec1.ok === true, ec1.error);
-check("echo returns entries", ec1.entries.length === 5, ec1.entries.length);
+check("echo returns entries", ec1.entries.length === 8, ec1.entries.length);
 check("echo finds John 5:24", ec1.entries.some((e) => e.reference === "约翰福音5:24"), ec1.entries.map((e) => e.reference));
 check("echo entries have text", ec1.entries.every((e) => e.text.length > 0), ec1.entries.map((e) => e.reference));
 check("echo entries scored", ec1.entries.every((e) => e.score > 0), ec1.entries.map((e) => e.score));

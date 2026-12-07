@@ -10,6 +10,9 @@ const data = {
   search: { ok: true, result: search("妻子", { limit: 20, offset: 0 }) },
   context: { ok: true, result: context("约3:16", { mode: "chapter" }) },
   window: { ok: true, result: context("约3:16", { mode: "window", before: 3, after: 3 }) },
+  // 创世记 24 章缺第 30 节（与 29 合并印刷），整章视图里应画成标记。
+  gapLookup: { ok: true, result: lookup("创24") },
+  gap: { ok: true, result: context("创24", { mode: "chapter" }) },
   daily: { ok: true, result: day },
   nt: { ok: true, result: dailyReading(new Date(2026, 11, 4), "nt") },
   psalms: { ok: true, result: dailyReading(new Date(2026, 11, 4), "psalms") },

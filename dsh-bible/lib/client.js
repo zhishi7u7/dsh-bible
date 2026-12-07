@@ -56,6 +56,9 @@ window.__ModuleLoader__.load({
 .dshb-refMeta{font-size:12px;color:var(--muted)}
 .dshb-hit{background:var(--accentSoft);color:var(--accent);border-radius:3px;padding:0 1px;font-weight:600}
 .dshb-vlineOn .dshb-vnum{color:var(--accent);font-weight:600}
+.dshb-vlineOmit{grid-template-columns:32px minmax(0,1fr);gap:8px;padding:2px 0}
+.dshb-vlineOmit .dshb-vnum{color:var(--muted);opacity:.55}
+.dshb-vtextOmit{font-family:var(--verse-font);font-size:calc(var(--verse-size) - 2px);line-height:calc(var(--verse-lh) + .07);color:var(--muted);font-style:italic;border-left:2px solid var(--line);padding-left:8px;margin-left:2px}
 .dshb-ctxBar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
 .dshb-ctxBtn{padding:3px 9px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--muted);font:inherit;font-size:12px;line-height:1.7;cursor:pointer;transition:color .14s,border-color .14s,background .14s}
 .dshb-ctxBtn:hover:not(:disabled){color:var(--accent);border-color:var(--accent);background:var(--accentSoft)}
@@ -434,12 +437,41 @@ window.__ModuleLoader__.load({
       }, h("path", { d: "M4 6.2 8 10.2 12 6.2" }));
     }
 
-    function VerseList({ verses, anchor }) {
-      return h("div", { className: "dshb-verses" }, verses.map((v) =>
-        h("div", { className: "dshb-vline" + (anchor === v.verse ? " dshb-vlineOn" : ""), key: v.verse },
+    /**
+     * 经文列表。
+     *
+     * omissions 是这一章里和合本没有单列的节号：合并印刷的（\v 12-13）与进了
+     * 脚注的（有古卷加）。不画出来的话节号会莫名其妙从 29 跳到 31，读的人会
+     * 以为是加载缺了一段。
+     */
+    function VerseList({ verses, anchor, omissions }) {
+      const gaps = (omissions || []).slice().sort((a, b) => a.verse - b.verse);
+      const lines = [];
+      let next = 0;
+      for (const v of verses) {
+        while (next < gaps.length && gaps[next].verse < v.verse) {
+          const g = gaps[next++];
+          const label = g.kind === "merged"
+            ? "与 " + g.into + " 合并印刷"
+            : (g.note || "有古卷加");
+          const body = g.kind === "merged" ? "" : g.text;
+          lines.push(h("div", { className: "dshb-vline dshb-vlineOmit", key: "omit-" + g.verse },
+            h("span", { className: "dshb-vnum" }, g.verse),
+            h("span", { className: "dshb-vtextOmit" }, label + (body ? "：" + body : ""))));
+        }
+        lines.push(h("div", { className: "dshb-vline" + (anchor === v.verse ? " dshb-vlineOn" : ""), key: v.verse },
           h("span", { className: "dshb-vnum" }, v.verse),
-          h("span", { className: "dshb-vtext" }, v.text)))
-      );
+          h("span", { className: "dshb-vtext" }, v.text)));
+      }
+      for (; next < gaps.length; next++) {
+        const g = gaps[next];
+        const label = g.kind === "merged" ? "与 " + g.into + " 合并印刷" : (g.note || "有古卷加");
+        const body = g.kind === "merged" ? "" : g.text;
+        lines.push(h("div", { className: "dshb-vline dshb-vlineOmit", key: "omit-" + g.verse },
+          h("span", { className: "dshb-vnum" }, g.verse),
+          h("span", { className: "dshb-vtextOmit" }, label + (body ? "：" + body : ""))));
+      }
+      return h("div", { className: "dshb-verses" }, lines);
     }
 
     // ---------- 设置控件 ----------
@@ -733,7 +765,7 @@ window.__ModuleLoader__.load({
               isChapter
                 ? "第 " + d.chapter + " 章 · 共 " + (d.chapterVerseCount || d.verses.length) + " 节"
                 : "第 " + d.chapter + " 章 · " + d.verses.length + " 节")),
-          h(VerseList, { verses: d.verses, anchor: isChapter ? 0 : anchorVerse }),
+          h(VerseList, { verses: d.verses, anchor: isChapter ? 0 : anchorVerse, omissions: d.omissions }),
           h("div", { className: "dshb-ctxBar" },
             h("button", {
               className: "dshb-ctxBtn", disabled: busy,

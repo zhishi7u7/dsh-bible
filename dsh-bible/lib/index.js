@@ -222,6 +222,20 @@ function registerTools(ctx) {
             chapterVerseCount: { type: "number" },
             hasPrevChapter: { type: "boolean" },
             hasNextChapter: { type: "boolean" },
+            omissions: {
+              type: "array",
+              items: {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                  verse: { type: "number" },
+                  kind: { type: "string" },
+                  into: { type: "number" },
+                  note: { type: "string" },
+                  text: { type: "string" },
+                },
+              },
+            },
             verses: {
               type: "array",
               items: {
@@ -252,7 +266,7 @@ function registerTools(ctx) {
           after: mode === "window" ? (Number(args.after) || 3) : 0,
         });
         if (!result.ok) {
-          return { ok: false, reason: result.error, reference: "", book: "", bookId: "", chapter: 0, anchor: 0, chapterVerseCount: 0, hasPrevChapter: false, hasNextChapter: false, verses: [] };
+          return { ok: false, reason: result.error, reference: "", book: "", bookId: "", chapter: 0, anchor: 0, chapterVerseCount: 0, hasPrevChapter: false, hasNextChapter: false, omissions: [], verses: [] };
         }
         return {
           ok: true,
@@ -264,6 +278,7 @@ function registerTools(ctx) {
           chapterVerseCount: result.chapterVerseCount,
           hasPrevChapter: result.hasPrevChapter,
           hasNextChapter: result.hasNextChapter,
+          omissions: result.omissions || [],
           verses: result.verses,
           reason: "",
         };

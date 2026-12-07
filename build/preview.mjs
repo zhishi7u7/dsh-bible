@@ -34,9 +34,12 @@ const html = `<!doctype html>
     const body = opts && opts.body ? JSON.parse(opts.body) : {};
     let payload;
     if (/\\/lookup$/.test(url)) {
-      payload = String(body.ref) === "约3:16" ? DATA.lookup : { ok: true, result: { ok: false, error: "无法解析引用，示例：约3:16、诗23:1-6、John 3:16" } };
+      const ref = String(body.ref);
+      payload = ref === "约3:16" ? DATA.lookup
+        : (ref === "创24" || ref === "Gen24") ? DATA.gapLookup
+        : { ok: true, result: { ok: false, error: "无法解析引用，示例：约3:16、诗23:1-6、John 3:16" } };
     } else if (/\\/context$/.test(url)) {
-      payload = body.mode === "window" ? DATA.window : DATA.context;
+      payload = body.mode === "window" ? DATA.window : (/^Gen24/.test(String(body.ref)) ? DATA.gap : DATA.context);
     } else if (/\\/search$/.test(url)) {
       const hits = DATA.search.result.hits;
       const off = Number(body.offset) || 0;
@@ -135,15 +138,15 @@ const html = `<!doctype html>
       }, 400);
       return;
     }
-    if (mode === "context" || mode === "window") {
+    if (mode === "context" || mode === "window" || mode === "gap") {
       const input = document.querySelector("input");
       const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, "value").set;
-      setter.call(input, "约3:16");
+      setter.call(input, mode === "gap" ? "创24" : "约3:16");
       input.dispatchEvent(new Event("input", { bubbles: true }));
       const go = buttons.find((b) => b.textContent.trim() === "查询");
       if (!go) return;
       go.click();
-      const label = mode === "context" ? "读整章" : "前后文";
+      const label = mode === "window" ? "前后文" : "读整章";
       setTimeout(() => {
         const btn = [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === label);
         if (btn) btn.click();
@@ -181,6 +184,7 @@ const shots = [
   ["screenshot-exegesis.png", "mode=ref", 920, 1100, ""],
   ["screenshot-progress.png", "mode=daily", 920, 620, ""],
   ["screenshot-progress-dark.png", "mode=daily", 920, 620, look(dark)],
+  ["screenshot-gap.png", "mode=gap", 920, 3000, ""],
 ];
 for (const [name, query, width, height, extra] of shots) {
   const out = path.join(here, name);

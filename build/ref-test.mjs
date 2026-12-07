@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import {
   parseReference, parseReferenceList, lookup, lookupList, context,
   verifyCitations, dailyReading, search, loadCorpus, bookIndex, themeIndex,
-  crossref, loadCrossref, exegesis, genreOf, repeatedTerms,
+  crossref, loadCrossref, exegesis, genreOf, repeatedTerms, loadOmissions,
   person, personIndex, loadPersons, echo,
 } from "../dsh-bible/lib/corpus.js";
 
@@ -87,6 +87,23 @@ check("verifyCitations size", vc.length === 3, vc.map((v) => v.ref));
 check("verifyCitations bad ref reported", vc.some((v) => !v.ok && v.reason.indexOf("不存在") >= 0), vc.filter((v) => !v.ok));
 check("verifyCitations cross ok", vc.some((v) => v.ok && v.ref === "创世记1:1-2:3"), vc.map((v) => v.ref));
 check("verifyCitations pair merged", vc.some((v) => v.ok && v.passages.length === 2), vc.map((v) => v.passages && v.passages.length));
+
+// --- 5b. 缺节的节号：不是不存在，是合并印刷或进了脚注 ------------------
+const omitMerged = lookup("申13:13");
+check("merged verse explains itself", omitMerged.ok === false && /合并印刷/.test(omitMerged.error), omitMerged.error);
+check("merged verse points at its host", omitMerged.omission && omitMerged.omission.kind === "merged" && omitMerged.omission.into === 12, omitMerged.omission);
+const omitNote = lookup("太18:11");
+check("footnote verse quotes the note", omitNote.ok === false && /有古卷加/.test(omitNote.error) && /人子来/.test(omitNote.error), omitNote.error);
+const omitRange = lookup("太18:10-12");
+check("range across a footnote still resolves", omitRange.ok === true && omitRange.verses.length === 2, omitRange.verses && omitRange.verses.length);
+const omitTypo = lookup("太99:1");
+check("genuine typo keeps plain error", omitTypo.ok === false && /不存在/.test(omitTypo.error), omitTypo.error);
+const omitChapter = context("创24", { mode: "chapter" });
+check("chapter lists its gaps", omitChapter.ok && omitChapter.omissions.some((o) => o.verse === 30 && o.into === 29), omitChapter.omissions);
+const omitClean = context("约3", { mode: "chapter" });
+check("chapter without gaps lists none", omitClean.ok && omitClean.omissions.length === 0, omitClean.omissions);
+const omitTable = loadOmissions();
+check("omission table covers all 80", omitTable.available && Object.keys(omitTable.entries).length === 80, Object.keys(omitTable.entries).length);
 
 // --- 6. search offset (used by the model tool) ------------------------
 const p1 = search("惧怕", { limit: 5, offset: 0 });
@@ -290,8 +307,9 @@ check("person unknown", person("不存在的人").ok === false, person("不存�
 check("person alias resolves", person("亚伯兰").name === "亚伯拉罕", person("亚伯兰").name);
 
 // --- 18. echo ---
-const ec1 = echo("约3:16", { limit: 5 });
+const ec1 = echo("约3:16", { limit: 20 });
 check("echo ok", ec1.ok === true, ec1.error);
+// 约3:16 的共引经文很多，5:24 现在排第 10；用 20 条的上限来看它还在不在。
 check("echo finds John 5:24", ec1.entries.some((e) => e.reference === "约翰福音5:24"), ec1.entries.map((e) => e.reference));
 check("echo scored descending", ec1.entries.every((e, i, arr) => i === 0 || arr[i - 1].score >= e.score), ec1.entries.map((e) => e.score));
 check("echo rejects missing chapter", echo("太99:1").ok === false, echo("太99:1").error);

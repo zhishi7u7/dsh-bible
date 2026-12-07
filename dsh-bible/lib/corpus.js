@@ -86,6 +86,71 @@ function tokenize(text) {
 }
 
 let cache = null;
+let omissionCache = null;
+
+/**
+ * Explain a verse number the printed text skips.
+ *
+ * Returns null when the reference is not one of the known gaps, so the caller
+ * keeps its plain "不存在" error for genuine typos and out-of-range chapters.
+ */
+function omittedVerse(book, parsed, corpus) {
+  const start = parsed.verseStart;
+  if (start === null || start === undefined) return null;
+  const end = parsed.verseEnd === null || parsed.verseEnd === undefined ? start : parsed.verseEnd;
+  for (let verse = start; verse <= end; verse++) {
+    const record = omissionOf(book.id, parsed.chapter, verse, corpus.dataDir);
+    if (!record) continue;
+    const label = book.zh + parsed.chapter + ":" + verse;
+    if (record.kind === "merged") {
+      const into = book.zh + parsed.chapter + ":" + record.into;
+      return {
+        record,
+        message: label + " 与 " + into + " 合并印刷（" + into + "-" + verse + "），"
+          + "和合本没有单列这一节的节号，经文见 " + into + "。",
+      };
+    }
+    if (record.kind === "variant") {
+      return {
+        record,
+        message: label + " 在和合本里是脚注：" + (record.note || "有古卷加") + record.text,
+      };
+    }
+    return { record, message: label + " 不在和合本正文里（上游语料未收这一节）。" };
+  }
+  return null;
+}
+
+/**
+ * The verse numbers the 和合本 does not print, built by build/fetch-omissions.mjs.
+ *
+ * 80 numbers are missing from the printed text: 69 are verses printed together
+ * with their neighbour (\v 12-13), 11 are readings moved into a footnote
+ * ("有古卷加："). Neither loses text, so a lookup that says "不存在" is simply
+ * wrong — the verse exists, the numbering skips it. This table lets the corpus
+ * explain the gap instead of denying it, and lets the panel draw a marker where
+ * the number would be.
+ *
+ * Optional: when the file is absent every lookup behaves as it did before.
+ */
+export function loadOmissions(dataDir = DEFAULT_DATA) {
+  if (omissionCache && omissionCache.dataDir === dataDir) return omissionCache;
+  const file = path.join(dataDir, "omissions.json");
+  omissionCache = { dataDir, available: false, entries: {} };
+  try {
+    const parsed = JSON.parse(fs.readFileSync(file, "utf8"));
+    omissionCache = { dataDir, available: true, entries: parsed.entries || {}, meta: parsed };
+  } catch (error) {
+    void error;
+  }
+  return omissionCache;
+}
+
+/** The omission record for one verse, or null when the verse is a normal row. */
+export function omissionOf(bookId, chapter, verse, dataDir = DEFAULT_DATA) {
+  const table = loadOmissions(dataDir);
+  return table.entries[bookId + "." + chapter + "." + verse] || null;
+}
 
 /** Load the corpus, cached per data directory. */
 export function loadCorpus(dataDir = DEFAULT_DATA) {
@@ -110,7 +175,8 @@ export function loadCorpus(dataDir = DEFAULT_DATA) {
     aliasIndex.set(b.zh.replace(/[书记传篇]$/, ""), b.id);
   }
   for (const [alias, id] of Object.entries(ALIAS)) aliasIndex.set(alias, id);
-  cache = { dataDir, meta, books, verses, byBook, bookByOrder, aliasIndex };
+  const omissions = loadOmissions(dataDir);
+  cache = { dataDir, meta, books, verses, byBook, bookByOrder, aliasIndex, omissions };
   return cache;
 }
 
@@ -248,6 +314,27 @@ function describeRef(book, parsed) {
   return book.zh + parsed.chapter + tail;
 }
 
+/** Omission records for the verse numbers this chapter does not carry. */
+function chapterOmissions(book, chapter, corpus, rows) {
+  if (!corpus.omissions || !corpus.omissions.available) return [];
+  const shown = new Set(rows.map((v) => v.verse));
+  const out = [];
+  for (const [key, record] of Object.entries(corpus.omissions.entries)) {
+    const [bookId, recordChapter, recordVerse] = key.split(".");
+    if (bookId !== book.id || Number(recordChapter) !== chapter) continue;
+    if (shown.has(Number(recordVerse))) continue;
+    out.push({
+      verse: Number(recordVerse),
+      kind: record.kind,
+      into: record.into || 0,
+      note: record.note || "",
+      text: record.text || "",
+    });
+  }
+  out.sort((a, b) => a.verse - b.verse);
+  return out;
+}
+
 /** Turn one parsed passage into concrete verse rows, spanning chapters when asked. */
 function selectRows(book, parsed, corpus) {
   const endChapter = parsed.endChapter === undefined || parsed.endChapter === null ? parsed.chapter : parsed.endChapter;
@@ -288,7 +375,20 @@ export function lookup(ref, corpus = loadCorpus()) {
   const book = corpus.books.find((b) => b.id === parsed.bookId);
   if (!book) return { ok: false, error: "找不到书卷 " + parsed.bookId };
   const rows = selectRows(book, parsed, corpus);
-  if (rows.length === 0) return { ok: false, error: "该章该节不存在：" + describeRef(book, parsed) };
+  if (rows.length === 0) {
+    const reference = describeRef(book, parsed);
+    // A verse the 和合本 does not number is not a typo: explain which it is.
+    const omitted = omittedVerse(book, parsed, corpus);
+    if (omitted) {
+      return {
+        ok: false,
+        error: omitted.message,
+        reference,
+        omission: omitted.record,
+      };
+    }
+    return { ok: false, error: "该章该节不存在：" + reference };
+  }
   const lastRow = rows[rows.length - 1];
   const effective = Object.assign({}, parsed, {
     chapter: rows[0].chapter,
@@ -384,6 +484,9 @@ export function context(ref, options = {}, corpus = loadCorpus()) {
     chapterVerseCount: all.length,
     hasPrevChapter: chapter > 1,
     hasNextChapter: chapter < book.chapters,
+    // Numbers the printed text skips, so a chapter view can mark the gap
+    // instead of appearing to jump (24:29 -> 24:31) for no reason.
+    omissions: chapterOmissions(book, chapter, corpus, rows),
     verses: rows.map((v) => ({ verse: v.verse, text: v.text })),
     text: rows.map((v) => v.text).join(""),
   };
@@ -727,14 +830,18 @@ function buildEchoIndex(corpus) {
   const table = loadCrossref(corpus.dataDir);
   if (!table.available) return { available: false, scores: new Map() };
   if (echoCache && echoCache.dataDir === corpus.dataDir) return echoCache;
+  // Echo is about who points at whom, so it reads the directed table when the
+  // build provides one; older tables only have the symmetric view, which still
+  // works but merges the two directions.
+  const directed = table.cites && Object.keys(table.cites).length > 0 ? table.cites : table.verses;
   const reverse = new Map();
-  for (const [from, targets] of Object.entries(table.verses)) {
+  for (const [from, targets] of Object.entries(directed)) {
     for (const t of targets) {
       if (!reverse.has(t)) reverse.set(t, []);
       reverse.get(t).push(from);
     }
   }
-  echoCache = { dataDir: corpus.dataDir, available: true, reverse, verses: table.verses };
+  echoCache = { dataDir: corpus.dataDir, available: true, reverse, verses: directed };
   return echoCache;
 }
 
@@ -778,7 +885,7 @@ export function echo(ref, options = {}, corpus = loadCorpus()) {
       return { ok: false, error: book.zh + " 没有第 " + parsed.chapter + " 章", reference: String(ref), entries: [] };
     }
   }
-  const own = new Set(index.verses[key] || []);
+  const own = new Set(index.verses[crossrefKey(key.split(".")[0], Number(key.split(".")[1]), Number(key.split(".")[2]), corpus)] || []);
   const limit = Math.min(Math.max(Number(options.limit) || 8, 1), 20);
 
   const scores = new Map();
@@ -1419,15 +1526,29 @@ export function loadCrossref(dataDir = DEFAULT_DATA) {
   if (crossrefCache && crossrefCache.dataDir === dataDir) return crossrefCache;
   const file = path.join(dataDir, "crossref.json");
   if (!fs.existsSync(file)) {
-    crossrefCache = { dataDir, available: false, verses: {}, meta: null };
+    crossrefCache = { dataDir, available: false, verses: {}, cites: {}, meta: null };
     return crossrefCache;
   }
   try {
     const parsed = JSON.parse(fs.readFileSync(file, "utf8"));
+    // The table stores integer indexes into one shared key list, not repeated
+    // "Gen.1.1" strings — same content, about half the file.
+    const keys = Array.isArray(parsed.keys) ? parsed.keys : null;
+    const decode = (table) => {
+      if (!keys || !table) return table || {};
+      const out = {};
+      for (const [from, targets] of Object.entries(table)) {
+        const key = keys[Number(from)];
+        if (key === undefined) continue;
+        out[key] = targets.map((target) => keys[Number(target)]).filter((target) => target !== undefined);
+      }
+      return out;
+    };
     crossrefCache = {
       dataDir,
       available: true,
-      verses: parsed.verses || {},
+      verses: decode(parsed.verses),
+      cites: decode(parsed.cites),
       meta: {
         source: parsed.source,
         url: parsed.url,
@@ -1439,9 +1560,22 @@ export function loadCrossref(dataDir = DEFAULT_DATA) {
     };
   } catch (error) {
     void error;
-    crossrefCache = { dataDir, available: false, verses: {}, meta: null };
+    crossrefCache = { dataDir, available: false, verses: {}, cites: {}, meta: null };
   }
   return crossrefCache;
+}
+
+/** Where to look a verse up in the cross-reference table. */
+function crossrefKey(bookId, chapter, verse, corpus) {
+  const key = bookId + "." + chapter + "." + verse;
+  const table = loadCrossref(corpus.dataDir);
+  if (table.verses[key] && table.verses[key].length > 0) return key;
+  const record = omissionOf(bookId, chapter, verse, corpus.dataDir);
+  if (record && record.kind === "merged" && record.into) {
+    const host = bookId + "." + chapter + "." + record.into;
+    if (table.verses[host] && table.verses[host].length > 0) return host;
+  }
+  return key;
 }
 
 /** Turn "Gen.1.1" into the reference a reader recognises: 创世记1:1. */
@@ -1489,7 +1623,10 @@ export function crossref(ref, options = {}, corpus = loadCorpus()) {
   const entries = [];
   const seen = new Set();
   for (const verse of verses) {
-    const key = book.id + "." + chapter + "." + verse;
+    // A verse the 和合本 merges into its neighbour has no row of its own, so it
+    // has no cross references of its own either; the neighbour's are the ones
+    // the reader actually wants.
+    const key = crossrefKey(book.id, chapter, verse, corpus);
     for (const target of table.verses[key] || []) {
       if (seen.has(target)) continue;
       seen.add(target);
